@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClearWave Payroll — Jobber re-auth</title>
+<style>
+:root {
+  --teal: #0a7373;
+  --teal-dark: #075959;
+  --bg: #f4faf9;
+  --card: #ffffff;
+  --ink: #1a2e2e;
+  --soft: #6b8788;
+  --border: #d4e8e6;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  background: linear-gradient(135deg, #cfe6e3 0%, #f4faf9 55%, #e2efeb 100%);
+  min-height: 100vh;
+  color: var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+  line-height: 1.5;
+}
+.card {
+  background: var(--card);
+  max-width: 580px;
+  width: 100%;
+  border-radius: 16px;
+  padding: 40px 36px;
+  box-shadow: 0 12px 48px rgba(10, 115, 115, 0.14);
+}
+.logo {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--teal);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+h1 { color: var(--teal-dark); font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+.lead { color: var(--soft); font-size: 14px; margin-bottom: 28px; }
+.url-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  word-break: break-all;
+  margin-bottom: 14px;
+  max-height: 140px;
+  overflow-y: auto;
+  color: #2a4a4a;
+}
+.actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+button {
+  background: var(--teal);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 13px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.05s;
+}
+button:hover { background: var(--teal-dark); }
+button:active { transform: translateY(1px); }
+.copied {
+  color: var(--teal);
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.copied.show { opacity: 1; }
+.steps {
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid #e6f0ee;
+}
+.steps h2 {
+  color: var(--teal);
+  font-size: 11px;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-weight: 700;
+}
+.steps ol { padding-left: 20px; color: var(--ink); font-size: 14px; }
+.steps li { margin-bottom: 8px; }
+.steps a { color: var(--teal); font-weight: 500; }
+.no-code {
+  color: #8a3030;
+  padding: 16px;
+  background: #fdf2f2;
+  border: 1px solid #f5d6d6;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.foot { color: var(--soft); font-size: 12px; margin-top: 30px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="card">
+<div class="logo">ClearWave Payroll Agent</div>
+<h1 id="headline">✓ Jobber authorization received</h1>
+<p class="lead" id="lead">Copy the URL below, then paste it into the GitHub Actions re-auth workflow.</p>
+
+<div class="url-box" id="redirect-url">Loading…</div>
+
+<div class="actions">
+<button id="copy-btn">Copy URL</button>
+<span class="copied" id="copied-msg">✓ Copied</span>
+</div>
+
+<div class="steps" id="ok-steps">
+<h2>Next steps (≈90 seconds)</h2>
+<ol>
+<li>Click <b>Copy URL</b> above.</li>
+<li>Open the <a id="reauth-link" href="https://github.com/zangzabam/clearwave-payroll-agent/actions/workflows/jobber-reauth.yml" target="_blank" rel="noopener">Jobber re-auth workflow</a>.</li>
+<li>Click <b>Run workflow</b> (top-right), paste the URL into the input, click <b>Run workflow</b> again.</li>
+<li>You'll get a confirmation email "✓ Jobber re-auth complete" in ~30 seconds.</li>
+</ol>
+</div>
+
+<p class="foot">This page never sees, stores, or sends your authorization code anywhere. Everything happens in your browser.</p>
+</div>
+
+<script>
+(function () {
+  const url = window.location.href;
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+  const error = params.get("error");
+  const box = document.getElementById("redirect-url");
+  const btn = document.getElementById("copy-btn");
+  const ok = document.getElementById("ok-steps");
+  const msg = document.getElementById("copied-msg");
+  const head = document.getElementById("headline");
+  const lead = document.getElementById("lead");
+
+  if (error) {
+    head.textContent = "✗ Authorization error";
+    lead.textContent = "Jobber returned an error instead of a code.";
+    box.innerHTML = '<div class="no-code">' + (params.get("error_description") || error) + '</div>';
+    btn.style.display = "none";
+    ok.style.display = "none";
+    return;
+  }
+
+  if (!code) {
+    head.textContent = "No authorization code found";
+    lead.textContent = "This URL doesn't contain a ?code= parameter.";
+    box.innerHTML = '<div class="no-code">If you got here from a Jobber authorization redirect, something went wrong. Try the authorize link again from your alert email.</div>';
+    btn.style.display = "none";
+    ok.style.display = "none";
+    return;
+  }
+
+  box.textContent = url;
+
+  btn.addEventListener("click", function () {
+    navigator.clipboard.writeText(url).then(function () {
+      msg.classList.add("show");
+      setTimeout(function () { msg.classList.remove("show"); }, 2000);
+    }).catch(function () {
+      // Fallback for older browsers
+      const ta = document.createElement("textarea");
+      ta.value = url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      msg.classList.add("show");
+      setTimeout(function () { msg.classList.remove("show"); }, 2000);
+    });
+  });
+})();
+</script>
+</body>
+</html>
